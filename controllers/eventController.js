@@ -1,4 +1,5 @@
 const Event = require('../models/Event')
+const mongoose = require('mongoose')
 
 // Create Event
 exports.createEvent = async (req, res) => {
@@ -23,25 +24,44 @@ exports.getEventById = async (req, res) => {
   res.json(event)
 }
 
-// Update Event
+// Update Event (only by creator)
 exports.updateEvent = async (req, res) => {
-  const event = await Event.findById(req.params.id)
-  if (!event) return res.status(404).json({ message: 'Event not found' })
-  if (event.createdBy.toString() !== req.user._id.toString())
-    return res.status(401).json({ message: 'Not authorized' })
+  try {
+    const event = await Event.findById(req.params.id)
+    if (!event) return res.status(404).json({ message: 'Event not found' })
 
-  Object.assign(event, req.body)
-  await event.save()
-  res.json(event)
+    if (event.createdBy.toString() !== req.user._id.toString())
+      return res.status(401).json({ message: 'Not authorized' })
+
+    Object.assign(event, req.body)
+    await event.save()
+
+    res.json(event)
+  } catch (error) {
+    console.error(error)
+    res.status(500).json({ message: 'Server error' })
+  }
 }
 
-// Delete Event
+// Delete Event (only by creator)
 exports.deleteEvent = async (req, res) => {
-  const event = await Event.findById(req.params.id)
-  if (!event) return res.status(404).json({ message: 'Event not found' })
-  if (event.createdBy.toString() !== req.user._id.toString())
-    return res.status(401).json({ message: 'Not authorized' })
+  try {
+    const { id } = req.params
 
-  await event.remove()
-  res.json({ message: 'Event removed' })
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      return res.status(400).json({ message: 'Invalid Event ID' })
+    }
+    const event = await Event.findById(id)
+    if (!event) return res.status(404).json({ message: 'Event not found' })
+
+    if (event.createdBy.toString() !== req.user._id.toString())
+      return res.status(401).json({ message: 'Not authorized' })
+
+    await event.deleteOne()
+
+    res.json({ message: 'Event removed successfully' })
+  } catch (error) {
+    console.error('Delete Event Error:', error)
+    res.status(500).json({ message: 'Server error' })
+  }
 }
