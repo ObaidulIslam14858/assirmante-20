@@ -13,15 +13,31 @@ exports.createEvent = async (req, res) => {
 
 // Get All Events
 exports.getAllEvents = async (req, res) => {
-  const events = await Event.find()
-  res.json(events)
+  try {
+    const events = await Event.find()
+    res.json(events)
+  } catch (error) {
+    console.error('Get All Events Error:', error)
+    res.status(500).json({ message: 'Server error' })
+  }
 }
 
 // Get Single Event
 exports.getEventById = async (req, res) => {
-  const event = await Event.findById(req.params.id)
-  if (!event) return res.status(404).json({ message: 'Event not found' })
-  res.json(event)
+  try {
+    const { id } = req.params
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      return res.status(400).json({ message: 'Invalid Event ID' })
+    }
+
+    const event = await Event.findById(id)
+    if (!event) return res.status(404).json({ message: 'Event not found' })
+
+    res.json(event)
+  } catch (error) {
+    console.error('Get Event By ID Error:', error)
+    res.status(500).json({ message: 'Server error' })
+  }
 }
 
 // Update Event (only by creator)
